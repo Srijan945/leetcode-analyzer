@@ -1,0 +1,31 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: revdsa
+      POSTGRES_PASSWORD: revdsa
+      POSTGRES_DB: revdsa
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/scripts/init-pgvector.sql:/docker-entrypoint-initdb.d/00-init.sql
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://revdsa:revdsa@db:5432/revdsa
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DISABLE_AUTH: ${DISABLE_AUTH:-true}
+      CORS_ORIGINS: http://localhost:3000
+      CLERK_ISSUER: ${CLERK_ISSUER:-}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:-}
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
